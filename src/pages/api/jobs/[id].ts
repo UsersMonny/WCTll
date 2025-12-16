@@ -1,0 +1,106 @@
+import type { NextApiRequest, NextApiResponse } from 'next'
+
+// Mock job data (same as index.ts)
+const MOCK_JOBS = [
+  {
+    id: '1',
+    title: 'Senior Software Engineer',
+    company: 'Tech Corp Inc.',
+    location: 'Phnom Penh',
+    salary: '$1200 - $1800',
+    jobType: 'Full-time',
+    category: 'Technology',
+    description: 'We are looking for an experienced software engineer to join our team.',
+    requirements: 'Bachelor\'s degree in Computer Science, 5+ years experience',
+    logo: 'https://logo.clearbit.com/google.com',
+    status: 'active',
+    postedDate: '2024-12-01'
+  },
+  {
+    id: '2',
+    title: 'Marketing Manager',
+    company: 'Digital Marketing Pro',
+    location: 'Siem Reap',
+    salary: '$800 - $1200',
+    jobType: 'Full-time',
+    category: 'Marketing',
+    description: 'Lead our marketing team and drive digital campaigns.',
+    requirements: '3+ years in marketing management',
+    status: 'active',
+    postedDate: '2024-12-02'
+  },
+  {
+    id: '3',
+    title: 'UI/UX Designer',
+    company: 'Creative Studio',
+    location: 'Remote',
+    salary: '$600 - $1000',
+    jobType: 'Part-time',
+    category: 'Design',
+    description: 'Design beautiful user interfaces and experiences.',
+    requirements: 'Portfolio required, 2+ years experience',
+    status: 'active',
+    postedDate: '2024-12-03'
+  },
+  {
+    id: '4',
+    title: 'Data Analyst',
+    company: 'Analytics Solutions',
+    location: 'Battambang',
+    salary: '$700 - $1100',
+    jobType: 'Full-time',
+    category: 'Technology',
+    description: 'Analyze data and provide insights to drive business decisions.',
+    requirements: 'SQL, Python, statistics background',
+    status: 'active',
+    postedDate: '2024-12-04'
+  },
+  {
+    id: '5',
+    title: 'Sales Representative',
+    company: 'Sales Masters',
+    location: 'Sihanoukville',
+    salary: '$500 - $800',
+    jobType: 'Full-time',
+    category: 'Sales',
+    description: 'Build relationships with clients and drive sales.',
+    requirements: '1+ years sales experience',
+    status: 'active',
+    postedDate: '2024-12-05'
+  },
+  {
+    id: '6',
+    title: 'Financial Analyst',
+    company: 'Finance Group',
+    location: 'Phnom Penh',
+    salary: '$1000 - $1500',
+    jobType: 'Full-time',
+    category: 'Finance',
+    description: 'Perform financial analysis and reporting.',
+    requirements: 'CFA or accounting degree preferred',
+    status: 'active',
+    postedDate: '2024-12-06'
+  }
+]
+
+export default function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method === 'GET') {
+    const { id } = req.query
+    
+    const job = MOCK_JOBS.find(j => j.id === id)
+    
+    if (!job) {
+      return res.status(404).json({
+        success: false,
+        message: 'Job not found'
+      })
+    }
+    
+    return res.status(200).json({
+      success: true,
+      job
+    })
+  }
+  
+  return res.status(405).json({ message: 'Method not allowed' })
+}
