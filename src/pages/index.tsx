@@ -3,6 +3,7 @@ import Layout from '@/components/Layout'
 import { Job } from '@/lib/types'
 import Head from 'next/head'
 import Link from 'next/link'
+import { apiClient } from '@/lib/api-client'
 
 export default function Home() {
   const [activeSection, setActiveSection] = useState('jobs')
@@ -39,11 +40,8 @@ export default function Home() {
 
   const fetchJobs = async () => {
     try {
-      const response = await fetch('/api/jobs')
-      const data = await response.json()
-      if (data.success) {
-        setJobs(data.jobs)
-      }
+      const data = await apiClient.getJobs({ status: 'active' })
+      setJobs(data)
     } catch (error) {
       console.error('Error fetching jobs:', error)
     } finally {
@@ -245,7 +243,7 @@ function JobsSection({ jobs, loading }: { jobs: Job[], loading: boolean }) {
                   </div>
                   <div className="job-header-content">
                     <div className="job-header-top">
-                      <p className="company-name">{job.company}</p>
+                      <p className="company-name">{(job as any).employer_email || 'Company'}</p>
                       <button className="btn-save-job" onClick={(e) => {
                         e.preventDefault()
                         e.stopPropagation()
@@ -258,20 +256,20 @@ function JobsSection({ jobs, loading }: { jobs: Job[], loading: boolean }) {
                 </div>
                 <div className="job-title-salary">
                   <h3>{job.title}</h3>
-                  <p className="job-salary">{job.salary}</p>
+                  <p className="job-salary">{(job as any).salary_range || 'Salary not specified'}</p>
                 </div>
                 <div className="job-meta" style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '0.85rem', color: 'var(--light-text)' }}>
                     <i className="fas fa-briefcase"></i> {job.category}
                   </span>
-                  {job.postedDate && (
+                  {(job as any).createdAt && (
                     <span style={{ fontSize: '0.85rem', color: 'var(--light-text)' }}>
-                      <i className="fas fa-calendar"></i> Posted {new Date(job.postedDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      <i className="fas fa-calendar"></i> Posted {new Date((job as any).createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </span>
                   )}
                 </div>
                 <p style={{ fontSize: '0.9rem', color: 'var(--text-color)', marginBottom: '1rem', lineHeight: '1.5' }}>
-                  {job.description.length > 120 ? job.description.substring(0, 120) + '...' : job.description}
+                  {(job as any).description && (job as any).description.length > 120 ? (job as any).description.substring(0, 120) + '...' : ((job as any).description || 'No description available')}
                 </p>
                 <div className="job-details">
                   <div className="job-detail-item">
@@ -283,7 +281,7 @@ function JobsSection({ jobs, loading }: { jobs: Job[], loading: boolean }) {
                   <div className="job-detail-item">
                     <div className="job-detail-value">
                       <i className="fas fa-clock"></i>
-                      {job.jobType}
+                      {(job as any).employment_type || 'Full-Time'}
                     </div>
                   </div>
                 </div>

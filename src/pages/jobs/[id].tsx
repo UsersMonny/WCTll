@@ -4,15 +4,26 @@ import Layout from '@/components/Layout'
 import { Job } from '@/lib/types'
 import Head from 'next/head'
 import Link from 'next/link'
+import { apiClient } from '@/lib/api-client'
 
 export default function JobDetail() {
   const router = useRouter()
   const { id } = router.query
-  const [job, setJob] = useState<Job | null>(null)
+  const [job, setJob] = useState<any | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [showApplyModal, setShowApplyModal] = useState(false)
+  const [coverLetter, setCoverLetter] = useState('')
+  const [applying, setApplying] = useState(false)
+  const [currentUser, setCurrentUser] = useState<any>(null)
 
   useEffect(() => {
+    // Check user authentication
+    const user = localStorage.getItem('currentUser')
+    if (user) {
+      setCurrentUser(JSON.parse(user))
+    }
+    
     if (id) {
       fetchJob()
     }
@@ -20,24 +31,45 @@ export default function JobDetail() {
 
   const fetchJob = async () => {
     try {
-      const response = await fetch(`/api/jobs/${id}`)
-      const data = await response.json()
-      
-      if (data.success) {
-        setJob(data.job)
-      } else {
-        setError('Job not found')
-      }
-    } catch (err) {
-      setError('Error loading job details')
+      const data = await apiClient.getJob(id as string)
+      setJob(data)
+    } catch (err: any) {
+      setError(err.message || 'Error loading job details')
       console.error('Error fetching job:', err)
     } finally {
       setLoading(false)
     }
   }
 
-  const handleApply = () => {
-    alert('Application submitted! (This is a demo)')
+  const handleApply = async () => {
+    if (!currentUser) {
+      alert('Please login to apply for jobs')
+      router.push('/login')
+      return
+    }
+
+    if (currentUser.role !== 'seeker') {
+      alert('Only job seekers can apply for jobs')
+      return
+    }
+
+    setShowApplyModal(true)
+  }
+
+  const submitApplication = async () => {
+    if (!job) return
+
+    setApplying(true)
+    try {
+      await apiClient.applyForJob(job.id, coverLetter)
+      alert('Application submitted successfully!')
+      setShowApplyModal(false)
+      setCoverLetter('')
+    } catch (error: any) {
+      alert(error.message || 'Failed to submit application')
+    } finally {
+      setApplying(false)
+    }
   }
 
   const handleSaveJob = () => {
@@ -73,7 +105,7 @@ export default function JobDetail() {
   return (
     <>
       <Head>
-        <title>{job.title} at {job.company} - AhhChip</title>
+        <title>{job.title} - AhhChip</title>
       </Head>
       <Layout>
         <div className="job-detail-page" style={{ 
@@ -124,7 +156,7 @@ export default function JobDetail() {
                   <div>
                     <h1 style={{ margin: '0 0 0.5rem 0', fontSize: '2rem' }}>{job.title}</h1>
                     <p style={{ margin: 0, fontSize: '1.1rem', color: 'var(--text-color)' }}>
-                      <strong>{job.company}</strong>
+                      <strong>{job.employer_email || 'Company'}</strong>
                     </p>
                   </div>
                 </div>
@@ -157,7 +189,7 @@ export default function JobDetail() {
                     gap: '0.5rem'
                   }}>
                     <i className="fas fa-clock" style={{ color: 'var(--primary-orange)' }}></i>
-                    {job.jobType}
+                    {job.employment_type || 'Full-Time'}
                   </span>
                   <span className="meta-tag" style={{
                     padding: '0.5rem 1rem',
@@ -181,9 +213,9 @@ export default function JobDetail() {
                     gap: '0.5rem'
                   }}>
                     <i className="fas fa-dollar-sign" style={{ color: 'var(--primary-orange)' }}></i>
-                    {job.salary}
+                    {job.salary_range || 'Not specified'}
                   </span>
-                  {job.postedDate && (
+                  {job.createdAt && (
                     <span className="meta-tag" style={{
                       padding: '0.5rem 1rem',
                       background: 'var(--light-bg)',
@@ -194,7 +226,7 @@ export default function JobDetail() {
                       gap: '0.5rem'
                     }}>
                       <i className="fas fa-calendar" style={{ color: 'var(--primary-orange)' }}></i>
-                      Posted {new Date(job.postedDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                      Posted {new Date(job.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                     </span>
                   )}
                 </div>
@@ -328,7 +360,7 @@ export default function JobDetail() {
                   About Company
                 </h3>
                 <p style={{ color: 'var(--text-color)', lineHeight: '1.6', marginBottom: '1rem' }}>
-                  {job.company} is a leading company in the {job.category} industry, committed to excellence and innovation.
+                  {job.employer_email || 'Company'} is a leading company in the {job.category} industry, committed to excellence and innovation.
                 </p>
               </div>
 
@@ -376,7 +408,7 @@ export default function JobDetail() {
                     <div style={{ color: 'var(--light-text)', fontSize: '0.85rem', marginBottom: '0.25rem' }}>
                       Job Type
                     </div>
-                    <div style={{ fontWeight: 600 }}>{job.jobType}</div>
+                    <div style={{ fontWeight: 600 }}>{job.employment_type || 'Full-Time'}</div>
                   </div>
                   <div className="overview-item" style={{ 
                     padding: '0.75rem 0',
@@ -385,7 +417,7 @@ export default function JobDetail() {
                     <div style={{ color: 'var(--light-text)', fontSize: '0.85rem', marginBottom: '0.25rem' }}>
                       Salary
                     </div>
-                    <div style={{ fontWeight: 600 }}>{job.salary}</div>
+                    <div style={{ fontWeight: 600 }}>{job.salary_range || 'Not specified'}</div>
                   </div>
                   <div className="overview-item" style={{ 
                     padding: '0.75rem 0'
@@ -491,7 +523,155 @@ export default function JobDetail() {
             </Link>
           </div>
         </div>
+
+        {/* Application Modal */}
+        {showApplyModal && (
+          <div className="modal-overlay" onClick={() => setShowApplyModal(false)}>
+            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2>Apply for {job.title}</h2>
+                <button className="btn-close" onClick={() => setShowApplyModal(false)}>
+                  <i className="fas fa-times"></i>
+                </button>
+              </div>
+              
+              <div className="modal-body">
+                <p style={{ marginBottom: '1rem', color: 'var(--light-text)' }}>
+                  You are applying for <strong>{job.title}</strong> at <strong>{job.employer_email || 'Company'}</strong>
+                </p>
+                
+                <div className="form-group">
+                  <label>Cover Letter (Optional)</label>
+                  <textarea
+                    value={coverLetter}
+                    onChange={(e) => setCoverLetter(e.target.value)}
+                    rows={6}
+                    placeholder="Tell us why you're a great fit for this role..."
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem',
+                      border: '2px solid var(--border-color)',
+                      borderRadius: '8px',
+                      fontSize: '1rem',
+                      fontFamily: 'inherit',
+                      resize: 'vertical'
+                    }}
+                  />
+                </div>
+              </div>
+              
+              <div className="modal-footer">
+                <button 
+                  onClick={() => setShowApplyModal(false)}
+                  className="btn-secondary"
+                  style={{ marginRight: '1rem' }}
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={submitApplication}
+                  className="btn-primary"
+                  disabled={applying}
+                >
+                  {applying ? 'Submitting...' : 'Submit Application'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </Layout>
+
+      <style jsx>{`
+        .modal-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(0, 0, 0, 0.7);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 10000;
+          padding: 1rem;
+        }
+
+        .modal-content {
+          background: white;
+          border-radius: 16px;
+          width: 100%;
+          max-width: 600px;
+          max-height: 90vh;
+          overflow-y: auto;
+        }
+
+        .modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 2rem;
+          border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-header h2 {
+          color: var(--dark-text);
+          margin: 0;
+        }
+
+        .btn-close {
+          background: none;
+          border: none;
+          font-size: 1.5rem;
+          cursor: pointer;
+          color: var(--light-text);
+          width: 40px;
+          height: 40px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 8px;
+          transition: all 0.2s;
+        }
+
+        .btn-close:hover {
+          background: var(--light-bg);
+          color: var(--dark-text);
+        }
+
+        .modal-body {
+          padding: 2rem;
+        }
+
+        .form-group {
+          margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+          display: block;
+          margin-bottom: 0.5rem;
+          color: var(--dark-text);
+          font-weight: 600;
+        }
+
+        .modal-footer {
+          padding: 1.5rem 2rem;
+          border-top: 1px solid var(--border-color);
+          display: flex;
+          justify-content: flex-end;
+        }
+
+        @media (max-width: 768px) {
+          .modal-content {
+            margin: 1rem;
+          }
+
+          .modal-header,
+          .modal-body,
+          .modal-footer {
+            padding: 1.5rem;
+          }
+        }
+      `}</style>
     </>
   )
 }

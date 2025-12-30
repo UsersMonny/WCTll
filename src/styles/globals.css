@@ -394,9 +394,140 @@ body {
 /* Mobile Menu Toggle */
 .mobile-menu-toggle {
     display: none;
+    background: none;
+    border: none;
     font-size: 1.5rem;
     cursor: pointer;
     color: var(--dark-text);
+    padding: 0.5rem;
+    transition: var(--transition);
+}
+
+.mobile-menu-toggle:hover {
+    color: var(--primary-orange);
+}
+
+/* Mobile-only elements */
+.mobile-only,
+.mobile-auth {
+    display: none;
+}
+
+/* ==========================================
+   RESPONSIVE MOBILE NAVIGATION
+   ========================================== */
+@media (max-width: 992px) {
+    .mobile-menu-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1001;
+    }
+
+    .nav-auth {
+        display: none;
+    }
+
+    .nav-user {
+        display: none;
+    }
+
+    .nav-menu {
+        position: fixed;
+        top: 0;
+        right: -100%;
+        width: 80%;
+        max-width: 350px;
+        height: 100vh;
+        background: white;
+        flex-direction: column;
+        padding: 5rem 0 2rem;
+        box-shadow: -5px 0 25px rgba(0, 0, 0, 0.1);
+        transition: right 0.3s ease;
+        z-index: 1000;
+        overflow-y: auto;
+    }
+
+    .nav-menu.active {
+        right: 0;
+    }
+
+    .nav-item {
+        width: 100%;
+    }
+
+    .nav-link {
+        padding: 1rem 2rem;
+        border-radius: 0;
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .nav-link:hover {
+        background: var(--light-bg);
+        border-left: 4px solid var(--primary-orange);
+        padding-left: calc(2rem - 4px);
+    }
+
+    .dropdown-menu {
+        position: static;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        box-shadow: none;
+        background: var(--light-bg);
+        margin: 0;
+        padding: 0;
+    }
+
+    .dropdown-menu li a {
+        padding: 0.75rem 2rem 0.75rem 3rem;
+    }
+
+    .mobile-only,
+    .mobile-auth {
+        display: block;
+    }
+
+    .mobile-auth {
+        padding: 1rem 2rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        border-top: 1px solid var(--border-color);
+        margin-top: 1rem;
+    }
+
+    .btn-login-mobile,
+    .btn-signup-mobile {
+        width: 100%;
+        padding: 0.875rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--transition);
+        border: none;
+    }
+
+    .btn-login-mobile {
+        background: var(--light-bg);
+        color: var(--dark-text);
+        border: 2px solid var(--border-color);
+    }
+
+    .btn-signup-mobile {
+        background: var(--primary-orange);
+        color: white;
+    }
+
+    .btn-login-mobile:hover {
+        border-color: var(--primary-orange);
+        color: var(--primary-orange);
+    }
+
+    .btn-signup-mobile:hover {
+        background: #e67a32;
+    }
 }
 
 /* ==========================================
@@ -1123,7 +1254,7 @@ body {
     border-radius: 4px;
     display: flex;
     gap: 1rem;
-    align-items: start;
+    align-items: flex-start;
 }
 
 .analysis-note i {

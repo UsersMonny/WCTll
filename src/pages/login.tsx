@@ -3,6 +3,7 @@ import { useRouter } from 'next/router'
 import Image from 'next/image'
 import Link from 'next/link'
 import Head from 'next/head'
+import { apiClient } from '@/lib/api-client'
 
 export default function Login() {
   const router = useRouter()
@@ -21,30 +22,33 @@ export default function Login() {
     e.preventDefault()
 
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.toLowerCase(), password })
-      })
-
-      const data = await response.json()
-
-      if (data.success) {
-        localStorage.setItem('currentUser', JSON.stringify(data.user))
-        showMessageModal('Login Successful', `Welcome ${data.user.role === 'admin' ? 'Admin' : 'User'}!`, 'fa-check-circle')
-        
-        setTimeout(() => {
-          if (data.user.role === 'admin') {
-            router.push('/admin/dashboard')
-          } else {
-            router.push('/')
-          }
-        }, 1500)
-      } else {
-        showMessageModal('Invalid Credentials', 'Demo Accounts:\nUser: user@demo.com / user123\nAdmin: admin@demo.com / admin123', 'fa-exclamation-triangle')
-      }
-    } catch (err) {
-      showMessageModal('Error', 'An error occurred. Please try again.', 'fa-exclamation-triangle')
+      const data = await apiClient.login(email.toLowerCase(), password)
+      
+      // Store user data and token
+      localStorage.setItem('currentUser', JSON.stringify(data.user))
+      localStorage.setItem('token', data.token)
+      
+      showMessageModal(
+        'Login Successful', 
+        `Welcome ${data.user.role === 'admin' ? 'Admin' : data.user.role === 'employer' ? 'Employer' : 'Job Seeker'}!`, 
+        'fa-check-circle'
+      )
+      
+      setTimeout(() => {
+        if (data.user.role === 'admin') {
+          router.push('/admin/dashboard')
+        } else if (data.user.role === 'employer') {
+          router.push('/employer/dashboard')
+        } else {
+          router.push('/seeker/dashboard')
+        }
+      }, 1500)
+    } catch (err: any) {
+      showMessageModal(
+        'Login Failed', 
+        err.message || 'Invalid email or password. Please try again.', 
+        'fa-exclamation-triangle'
+      )
     }
   }
 

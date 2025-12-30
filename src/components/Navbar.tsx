@@ -8,6 +8,7 @@ export default function Navbar() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [user, setUser] = useState<any>(null)
   const [scrolled, setScrolled] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
     // Check auth state
@@ -29,9 +30,15 @@ export default function Navbar() {
 
   const handleLogout = () => {
     localStorage.removeItem('currentUser')
+    localStorage.removeItem('token')
     setIsLoggedIn(false)
     setUser(null)
+    setMobileMenuOpen(false)
     router.push('/')
+  }
+
+  const closeMobileMenu = () => {
+    setMobileMenuOpen(false)
   }
 
   return (
@@ -40,35 +47,74 @@ export default function Navbar() {
         {/* Logo */}
         <div className="nav-logo">
           <Link href="/">
-            <Image src="/ahchip.png" alt="AhhChip Logo" width={50} height={50} className="logo-img" />
+            <Image 
+              src="/ahchip.png" 
+              alt="AhhChip Logo" 
+              width={50} 
+              height={50} 
+              className="logo-img"
+              style={{ width: 'auto', height: '50px' }}
+            />
           </Link>
         </div>
 
         {/* Main Navigation Links */}
-        <ul className="nav-menu">
+        <ul className={`nav-menu ${mobileMenuOpen ? 'active' : ''}`}>
           <li className="nav-item dropdown">
-            <Link href="/#jobs" className="nav-link">
+            <Link href="/#jobs" className="nav-link" onClick={closeMobileMenu}>
               <i className="fas fa-briefcase"></i>
               <span>Jobs</span>
               <i className="fas fa-chevron-down dropdown-icon"></i>
             </Link>
             <ul className="dropdown-menu">
-              <li><Link href="/#jobs">All Jobs</Link></li>
-              <li><Link href="/#my-jobs">My Jobs</Link></li>
+              <li><Link href="/#jobs" onClick={closeMobileMenu}>All Jobs</Link></li>
+              <li><Link href="/#my-jobs" onClick={closeMobileMenu}>My Jobs</Link></li>
             </ul>
           </li>
           <li className="nav-item">
-            <Link href="/#my-jobs" className="nav-link">
+            <Link href="/#my-jobs" className="nav-link" onClick={closeMobileMenu}>
               <i className="fas fa-tasks"></i>
               <span>My Jobs</span>
             </Link>
           </li>
           <li className="nav-item">
-            <Link href="/#cv" className="nav-link">
+            <Link href="/#cv" className="nav-link" onClick={closeMobileMenu}>
               <i className="fas fa-file-alt"></i>
               <span>CV</span>
             </Link>
           </li>
+          
+          {/* Mobile-only auth buttons */}
+          {!isLoggedIn && (
+            <li className="nav-item mobile-auth">
+              <button className="btn-login-mobile" onClick={() => { router.push('/login'); closeMobileMenu(); }}>Login</button>
+              <button className="btn-signup-mobile" onClick={() => { router.push('/signup'); closeMobileMenu(); }}>Sign Up</button>
+            </li>
+          )}
+          
+          {/* Mobile-only user menu */}
+          {isLoggedIn && (
+            <>
+              <li className="nav-item mobile-only">
+                <Link href="/#cv" className="nav-link" onClick={closeMobileMenu}>
+                  <i className="fas fa-user"></i>
+                  <span>Profile</span>
+                </Link>
+              </li>
+              <li className="nav-item mobile-only">
+                <Link href="/settings" className="nav-link" onClick={closeMobileMenu}>
+                  <i className="fas fa-cog"></i>
+                  <span>Settings</span>
+                </Link>
+              </li>
+              <li className="nav-item mobile-only">
+                <a href="#" className="nav-link" onClick={(e) => { e.preventDefault(); handleLogout(); }}>
+                  <i className="fas fa-sign-out-alt"></i>
+                  <span>Logout</span>
+                </a>
+              </li>
+            </>
+          )}
         </ul>
 
         {/* Auth Buttons */}
@@ -93,9 +139,13 @@ export default function Navbar() {
         )}
 
         {/* Mobile Menu Toggle */}
-        <div className="mobile-menu-toggle">
-          <i className="fas fa-bars"></i>
-        </div>
+        <button 
+          className="mobile-menu-toggle"
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          aria-label="Toggle menu"
+        >
+          <i className={`fas ${mobileMenuOpen ? 'fa-times' : 'fa-bars'}`}></i>
+        </button>
       </div>
     </nav>
   )

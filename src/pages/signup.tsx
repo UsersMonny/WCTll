@@ -3,14 +3,15 @@ import { useRouter } from 'next/router'
 import Image from 'next/image'
 import Link from 'next/link'
 import Head from 'next/head'
+import { apiClient } from '@/lib/api-client'
 
 export default function Signup() {
   const router = useRouter()
   const [formData, setFormData] = useState({
-    fullname: '',
     email: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    role: 'seeker' // default role
   })
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
@@ -37,30 +38,29 @@ export default function Signup() {
       return
     }
 
-    if (formData.password.length < 8) {
-      showMessageModal('Weak Password', 'Password must be at least 8 characters long!', 'fa-exclamation-triangle')
+    if (formData.password.length < 6) {
+      showMessageModal('Weak Password', 'Password must be at least 6 characters long!', 'fa-exclamation-triangle')
       return
     }
 
     try {
-      const response = await fetch('/api/auth/signup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      })
-
-      const data = await response.json()
-
-      if (data.success) {
-        showMessageModal('Success', 'Account created successfully! Please sign in.', 'fa-check-circle')
-        setTimeout(() => {
-          router.push('/login')
-        }, 1500)
-      } else {
-        showMessageModal('Error', data.message || 'An error occurred', 'fa-exclamation-triangle')
-      }
-    } catch (err) {
-      showMessageModal('Error', 'An error occurred. Please try again.', 'fa-exclamation-triangle')
+      const data = await apiClient.signup(formData.email, formData.password, formData.role)
+      
+      // Store user data and token
+      localStorage.setItem('currentUser', JSON.stringify(data.user))
+      localStorage.setItem('token', data.token)
+      
+      showMessageModal('Success', 'Account created successfully! Redirecting...', 'fa-check-circle')
+      
+      setTimeout(() => {
+        if (data.user.role === 'employer') {
+          router.push('/employer/dashboard')
+        } else {
+          router.push('/')
+        }
+      }, 1500)
+    } catch (err: any) {
+      showMessageModal('Error', err.message || 'An error occurred. Please try again.', 'fa-exclamation-triangle')
     }
   }
 
@@ -88,19 +88,6 @@ export default function Signup() {
             <form className="auth-form" onSubmit={handleSubmit}>
               <div className="form-grid">
                 <div className="form-group-auth">
-                  <label htmlFor="fullname">Full Name</label>
-                  <input 
-                    type="text" 
-                    id="fullname" 
-                    name="fullname" 
-                    placeholder="John Doe"
-                    value={formData.fullname}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-
-                <div className="form-group-auth">
                   <label htmlFor="email">Email Address</label>
                   <input 
                     type="email" 
@@ -114,6 +101,28 @@ export default function Signup() {
                 </div>
 
                 <div className="form-group-auth">
+                  <label htmlFor="role">I am a...</label>
+                  <select
+                    id="role"
+                    name="role"
+                    value={formData.role}
+                    onChange={handleChange}
+                    required
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem',
+                      borderRadius: '8px',
+                      border: '2px solid var(--border-color)',
+                      fontSize: '1rem',
+                      fontFamily: 'inherit'
+                    }}
+                  >
+                    <option value="seeker">Job Seeker</option>
+                    <option value="employer">Employer</option>
+                  </select>
+                </div>
+
+                <div className="form-group-auth">
                   <label htmlFor="password">Password</label>
                   <div className="password-input">
                     <input 
@@ -124,7 +133,7 @@ export default function Signup() {
                       value={formData.password}
                       onChange={handleChange}
                       required
-                      minLength={8}
+                      minLength={6}
                     />
                     <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)}>
                       <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
@@ -143,7 +152,7 @@ export default function Signup() {
                       value={formData.confirmPassword}
                       onChange={handleChange}
                       required
-                      minLength={8}
+                      minLength={6}
                       style={{
                         borderColor: formData.confirmPassword && formData.password !== formData.confirmPassword ? 'var(--danger)' : 'var(--border-color)'
                       }}
